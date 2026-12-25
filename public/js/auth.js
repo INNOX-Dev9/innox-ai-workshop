@@ -10,14 +10,14 @@
   if (!header) return;
   var bar = document.createElement('div');
   bar.className = 'login-bar';
-  bar.innerHTML = '<div class="wrap login-row"><span class="login-text" role="status">Login to show us your support</span>' +
-    '<button type="button" class="login-btn">Login with Google</button></div>';
+  bar.innerHTML = '<div class="wrap login-row"><span class="login-text" role="status">Sign in to show us your support</span>' +
+    '<button type="button" class="login-btn">Sign in with Google</button></div>';
   header.insertBefore(bar, header.firstChild);
   var text = bar.querySelector('.login-text');
   var btn = bar.querySelector('.login-btn');
 
   if (!window.supabase) {            /* library blocked or offline */
-    btn.addEventListener('click', function () { text.textContent = 'Login could not load. Check your internet and reload.'; });
+    btn.addEventListener('click', function () { text.textContent = 'Sign-in could not load. Check your internet and reload.'; });
     return;
   }
   var sb = window.supabase.createClient(URL_, KEY, { auth: { flowType: 'pkce' } });
@@ -28,10 +28,10 @@
     if (user) {
       var name = (user.user_metadata && user.user_metadata.full_name) || user.email;
       text.textContent = 'Thanks for your support, ' + String(name).split(' ')[0] + '!';
-      btn.textContent = 'Log out';
+      btn.textContent = 'Sign out';
     } else {
-      text.textContent = 'Login to show us your support';
-      btn.textContent = 'Login with Google';
+      text.textContent = 'Sign in to show us your support';
+      btn.textContent = 'Sign in with Google';
     }
   }
   sb.auth.onAuthStateChange(function (event, session) { show(session); });
@@ -43,11 +43,11 @@
     fetch(URL_ + '/auth/v1/settings', { headers: { apikey: KEY } })
       .then(function (r) { if (!r.ok) throw new Error(); return r.json(); })
       .then(function (s) {
-        if (!s.external || !s.external.google) { text.textContent = 'Google login opens very soon.'; btn.disabled = false; return; }
+        if (!s.external || !s.external.google) { text.textContent = 'Google sign-in opens very soon.'; btn.disabled = false; return; }
         return sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname } })
           .then(function (res) { if (res.error) throw res.error; });
       })
-      .catch(function () { text.textContent = 'Login failed. Please try again.'; btn.disabled = false; });
+      .catch(function () { text.textContent = 'Sign-in failed. Please try again.'; btn.disabled = false; });
   });
   /* Coming back with the phone's Back button must not leave the button stuck */
   window.addEventListener('pageshow', function () { btn.disabled = false; });
