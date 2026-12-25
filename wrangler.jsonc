@@ -1,0 +1,6 @@
+{
+  // Cloudflare: serve the website in the "public" folder
+  "name": "innox-ai-workshop",
+  "compatibility_date": "2026-12-25",
+  "assets": { "directory": "./public" }
+}
