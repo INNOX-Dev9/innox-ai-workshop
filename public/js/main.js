@@ -16,9 +16,18 @@
     }));
   }
 
-  // Scroll reveal
+  // Scroll reveal (staggered within each group)
   const items = document.querySelectorAll('[data-reveal]');
   if (items.length && 'IntersectionObserver' in window) {
+    const groups = new Map();
+    items.forEach((el) => {
+      const parent = el.parentElement;
+      if (!groups.has(parent)) groups.set(parent, []);
+      groups.get(parent).push(el);
+    });
+    groups.forEach((group) => {
+      group.forEach((el, i) => { el.style.transitionDelay = `${Math.min(i * 70, 280)}ms`; });
+    });
     const io = new IntersectionObserver((entries) => {
       entries.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
     }, { threshold: 0.15 });
