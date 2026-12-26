@@ -81,12 +81,14 @@ async function setup(env) {
     }
   }
   const panels = [
+    ['welcome', '👋 **Welcome to INNOX AI WORKSHOP!** Engineering the next.\n🎬 See our skills in #skill-showcase\n💬 Say hi in #general\n🌐 ' + SITE],
+    ['rules', '📜 **Rules**\n1️⃣ Be kind and respectful\n2️⃣ No spam or unwanted ads\n3️⃣ No NSFW content\n4️⃣ Never share private info\n5️⃣ Do not share or resell paid skill files\n6️⃣ Follow Discord’s Terms'],
     ['verify', 'Welcome to **INNOX AI WORKSHOP**! Press the button to verify and unlock the server.', button('verify', '✅ Verify', 3)],
     ['create-ticket', 'Need help? Press the button to open a private ticket.', button('ticket', '🎫 Open ticket', 1)],
   ];
   for (const [name, content, row] of panels) {
     const c = channels.find((x) => x.name === name && x.type === 0);
-    if (c && !c.last_message_id) await api(env, 'POST', `/channels/${c.id}/messages`, { content, components: [row] });
+    if (c && !c.last_message_id) await api(env, 'POST', `/channels/${c.id}/messages`, { content, components: row ? [row] : [] });
   }
   return true;
 }
@@ -130,7 +132,43 @@ async function closeTicket(env, i) {
   return 'Closed.';
 }
 
+const can = (i, bit) => (BigInt(i.member.permissions) & (bit | 8n)) !== 0n;
+const MANAGE = 8192n;
+const reply = (content) => json({ type: 4, data: { content, flags: 64 } });
+
+// A pop-up box, so announcements can have several lines
+const ANNOUNCE_FORM = { type: 9, data: { custom_id: 'announce_form', title: '📢 New announcement', components: [
+  { type: 1, components: [{ type: 4, custom_id: 'title', label: 'Title', style: 1, max_length: 100, required: true }] },
+  { type: 1, components: [{ type: 4, custom_id: 'message', label: 'Message', style: 2, max_length: 1800, required: true }] },
+] } };
+
+async function announce(env, i) {
+  if (!can(i, MANAGE)) return 'Only staff can announce.';
+  const v = Object.fromEntries(i.data.components.map((r) => [r.components[0].custom_id, r.components[0].value]));
+  const channels = await api(env, 'GET', `/guilds/${env.GUILD_ID}/channels`);
+  const c = channels.find((x) => x.name === 'announcements');
+  if (!c) return 'No #announcements channel. Run /setup first.';
+  await api(env, 'POST', `/channels/${c.id}/messages`, {
+    content: `@everyone\n📢 **${v.title}** ✨\n\n${v.message}\n\n🚀 *INNOX AI WORKSHOP*`,
+    allowed_mentions: { parse: ['everyone'] },
+  });
+  return `Announced in <#${c.id}> ✅`;
+}
+
+async function clear(env, i) {
+  if (!can(i, MANAGE)) return 'Only staff can delete messages.';
+  const n = Math.min(100, Math.max(1, i.data.options?.[0]?.value || 1));
+  const list = await api(env, 'GET', `/channels/${i.channel_id}/messages?limit=${n}`);
+  // Discord only bulk-deletes messages newer than 14 days
+  const ids = list.filter((m) => Date.now() - Date.parse(m.timestamp) < 13.9 * 864e5).map((m) => m.id);
+  if (ids.length === 1) await api(env, 'DELETE', `/channels/${i.channel_id}/messages/${ids[0]}`);
+  if (ids.length > 1) await api(env, 'POST', `/channels/${i.channel_id}/messages/bulk-delete`, { messages: ids });
+  return `🧹 Deleted ${ids.length} message(s).`;
+}
+
 const REPLIES = {
+  youtube: '▶️ https://www.youtube.com/@innoxedits',
+  commands: '**Everyone:** /website /youtube /skills /help /commands\n**Staff:** /announce /ann /clear\n**Admin:** /setup',
   website: `🌐 ${SITE}`,
   skills: '**Minecraft-style town:** demos ready\n**Roblox-style town:** coming soon\n**2.5D animation:** coming soon\n' + SITE + '/skills',
   help: 'Open a ticket in #create-ticket, or email innoxedits@gmail.com',
@@ -140,6 +178,12 @@ const COMMANDS = [
   { name: 'website', description: 'INNOX website link' },
   { name: 'skills', description: 'List of INNOX skills' },
   { name: 'help', description: 'How to get support' },
+  { name: 'youtube', description: 'INNOX YouTube channel' },
+  { name: 'commands', description: 'List all commands' },
+  { name: 'announce', description: 'Post an announcement with @everyone', default_member_permissions: '8192' },
+  { name: 'ann', description: 'Short for /announce', default_member_permissions: '8192' },
+  { name: 'clear', description: 'Delete recent messages', default_member_permissions: '8192',
+    options: [{ type: 4, name: 'amount', description: '1 to 100', required: true, min_value: 1, max_value: 100 }] },
 ];
 
 const json = (d) => new Response(JSON.stringify(d), { headers: { 'Content-Type': 'application/json' } });
@@ -171,13 +215,15 @@ export default {
     if (i.type === 1) return json({ type: 1 });
     if (i.guild_id !== env.GUILD_ID) return json({ type: 4, data: { content: 'This bot is for INNOX only.', flags: 64 } });
     const name = i.data.name || i.data.custom_id;
-    if (REPLIES[name]) return json({ type: 4, data: { content: REPLIES[name], flags: 64 } });
+    if (REPLIES[name]) return reply(REPLIES[name]);
+    if (name === 'announce' || name === 'ann') return can(i, MANAGE) ? json(ANNOUNCE_FORM) : reply('Only staff can announce.');
 
     const jobs = {
       setup: async () => {
         if (!(BigInt(i.member.permissions) & 8n)) return 'Only an admin can run this.';
         return (await setup(env)) ? 'Setup finished ✅' : 'Part done. Run /setup again.';
       },
+      announce_form: () => announce(env, i), clear: () => clear(env, i),
       verify: () => verify(env, i), ticket: () => openTicket(env, i), close: () => closeTicket(env, i),
     };
     if (!jobs[name]) return json({ type: 4, data: { content: 'Unknown command.', flags: 64 } });
