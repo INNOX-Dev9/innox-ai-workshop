@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Contact — INNOX</title>
+<meta name="description" content="Start a project with INNOX.">
+<link rel="icon" href="assets/logo.png">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="nav">
+    <div class="nav-row">
+      <a class="brand" href="index.html#home"><img src="assets/logo.png" alt="INNOX logo">INNOX</a>
+      <button class="menu-btn" aria-label="Menu" aria-expanded="false">☰</button>
+      <nav id="menu" class="menu">
+        <a href="index.html#home">Home</a>
+        <a href="index.html#solutions">Solutions</a>
+        <a href="index.html#why">Why INNOX</a>
+        <a href="about.html">About</a>
+        <a href="contact.html">Contact</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero" style="padding-bottom:2.5rem">
+      <div class="wrap">
+        <a class="back" href="index.html#home" style="color:#aab3c8">&larr; Back</a>
+        <h1 style="font-size:clamp(1.9rem,4.5vw,2.6rem)">Start a project</h1>
+        <p class="lead">Tell us about what you need. We'll get back to you by email.</p>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="wrap contact-grid">
+        <div data-reveal>
+          <h2>Client enquiries</h2>
+          <p>Fill in the form and it will reach us directly. We reply within a few days.</p>
+          <p class="form-note">Prefer email? <a class="btn ghost ghost-link" href="mailto:innoxedits@gmail.com">innoxedits@gmail.com</a></p>
+        </div>
+        <div data-reveal>
+          <!--
+            FORM SETUP (owner): this form posts to Formspree, a free service.
+            1. Create a free account at https://formspree.io
+            2. Create a form, copy its endpoint (looks like https://formspree.io/f/xxxxxxx)
+            3. Replace YOUR_FORM_ID below with that id.
+            Until you do this, submissions will fail and the form shows an error.
+          -->
+          <form class="enquiry" id="enquiry" action="https://formspree.io/f/YOUR_FORM_ID" method="POST">
+            <div>
+              <label for="name">Name</label>
+              <input id="name" name="name" type="text" required maxlength="100">
+            </div>
+            <div>
+              <label for="email">Email</label>
+              <input id="email" name="email" type="email" required maxlength="150">
+            </div>
+            <div>
+              <label for="project">Project type</label>
+              <select id="project" name="project" required>
+                <option value="">Select one</option>
+                <option>AI automation</option>
+                <option>Website development</option>
+                <option>Not sure yet</option>
+              </select>
+            </div>
+            <div>
+              <label for="budget">Budget range (optional)</label>
+              <select id="budget" name="budget">
+                <option value="">Prefer not to say</option>
+                <option>Under $500</option>
+                <option>$500–$2,000</option>
+                <option>$2,000+</option>
+              </select>
+            </div>
+            <div>
+              <label for="message">Project description</label>
+              <textarea id="message" name="message" required maxlength="2000"></textarea>
+            </div>
+            <button class="btn primary" type="submit" id="enquiry-submit">Send enquiry</button>
+            <p class="form-result" id="enquiry-result" role="status"></p>
+          </form>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <div class="footer-top">
+        <a class="footer-brand" href="index.html#home"><img src="assets/logo.png" alt="">INNOX</a>
+        <nav class="footer-links">
+          <a href="index.html#solutions">Solutions</a>
+          <a href="about.html">About</a>
+          <a href="contact.html">Contact</a>
+          <a href="policies.html#terms">Terms</a>
+          <a href="policies.html#privacy">Privacy</a>
+        </nav>
+      </div>
+      <p class="fine-print">© <span id="year"></span> INNOX. Independent technology studio. This site is a demo used for freelance client presentations.</p>
+    </div>
+  </footer>
+
+  <script src="js/main.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/auth.js"></script>
+</body>
+</html>

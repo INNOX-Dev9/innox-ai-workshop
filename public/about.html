@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>About — INNOX</title>
+<meta name="description" content="About INNOX, an independent technology studio.">
+<link rel="icon" href="assets/logo.png">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="nav">
+    <div class="nav-row">
+      <a class="brand" href="index.html#home"><img src="assets/logo.png" alt="INNOX logo">INNOX</a>
+      <button class="menu-btn" aria-label="Menu" aria-expanded="false">☰</button>
+      <nav id="menu" class="menu">
+        <a href="index.html#home">Home</a>
+        <a href="index.html#solutions">Solutions</a>
+        <a href="index.html#why">Why INNOX</a>
+        <a href="about.html">About</a>
+        <a href="contact.html">Contact</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero" style="padding-bottom:2.5rem">
+      <div class="wrap">
+        <a class="back" href="index.html#home" style="color:#aab3c8">&larr; Back</a>
+        <h1 style="font-size:clamp(1.9rem,4.5vw,2.6rem)">About INNOX</h1>
+        <p class="lead">An independent technology studio building intelligent digital experiences and practical software solutions.</p>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="wrap">
+        <div class="grid cols-3">
+          <div class="card" data-reveal><h3>Mission</h3><p>Build technology that solves real, specific problems for the people who use it — without unnecessary complexity.</p></div>
+          <div class="card" data-reveal><h3>Vision</h3><p>Grow INNOX into a studio trusted for honest, well-engineered work across AI, web and digital products.</p></div>
+          <div class="card" data-reveal><h3>Approach</h3><p>Understand the problem first, then design and build the smallest solution that actually works.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section alt">
+      <div class="wrap">
+        <div class="section-head" data-reveal>
+          <p class="eyebrow">Development Philosophy</p>
+          <h2>Thoughtful, not rushed.</h2>
+          <p>Every project moves through discovery, planning, design, development, testing and delivery — the same six steps shown on the homepage — so nothing ships half-finished.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <div class="footer-top">
+        <a class="footer-brand" href="index.html#home"><img src="assets/logo.png" alt="">INNOX</a>
+        <nav class="footer-links">
+          <a href="index.html#solutions">Solutions</a>
+          <a href="about.html">About</a>
+          <a href="contact.html">Contact</a>
+          <a href="policies.html#terms">Terms</a>
+          <a href="policies.html#privacy">Privacy</a>
+        </nav>
+      </div>
+      <p class="fine-print">© <span id="year"></span> INNOX. Independent technology studio. This site is a demo used for freelance client presentations.</p>
+    </div>
+  </footer>
+
+  <script src="js/main.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/auth.js"></script>
+</body>
+</html>

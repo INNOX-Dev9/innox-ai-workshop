@@ -1,136 +1,150 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>INNOX AI WORKSHOP — Engineering the Next</title>
-  <meta name="claude:search" content="Studio website for INNOX AI WORKSHOP, an independent AI development and creative technology studio. Browse its projects, technology and background on a dark midnight-blue portfolio page.">
-  <meta name="description" content="Independent experimental AI development and creative technology studio.">
-  <meta name="theme-color" content="#04070f">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="icon" href="assets/logo.png">
-  <link rel="stylesheet" href="css/style.css">
-  <script>document.documentElement.classList.add('js');</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>INNOX — Independent Technology Studio</title>
+<meta name="description" content="INNOX is an independent technology studio: AI automation and website development for small businesses and founders.">
+<link rel="icon" href="assets/logo.png">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-  <a class="skip" href="#main">Skip to content</a>
-
-  <!-- ===== NAVIGATION (same on both pages: edit both) ===== -->
   <header class="nav">
-    <div class="wrap nav-row">
-      <a class="brand" href="#home">
-        <img class="emblem" src="assets/logo.png" width="48" height="48" alt="">
-        <span>INNOX <em>AI WORKSHOP</em></span>
-      </a>
-      <button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu" aria-label="Open menu"><span></span><span></span></button>
-      <nav id="menu" class="menu" aria-label="Main">
-        <a href="#home">Home</a>
-        <a href="skills.html">Skills</a>
-        <a href="#technology">Technology</a>
-        <a href="#about">About</a>
-        <a href="#contact">Contact</a>
-        <a class="vault-link" href="vault.html">INNOX Vault</a>
+    <div class="nav-row">
+      <a class="brand" href="index.html#home"><img src="assets/logo.png" alt="INNOX logo">INNOX</a>
+      <button class="menu-btn" aria-label="Menu" aria-expanded="false">☰</button>
+      <nav id="menu" class="menu">
+        <a href="index.html#home">Home</a>
+        <a href="index.html#solutions">Solutions</a>
+        <a href="index.html#why">Why INNOX</a>
+        <a href="about.html">About</a>
+        <a href="contact.html">Contact</a>
       </nav>
     </div>
   </header>
 
-  <main id="main">
-    <!-- ===== HOME / HERO ===== -->
+  <main>
     <section id="home" class="hero">
-      <div class="horizon" aria-hidden="true"></div>
-      <div class="wrap hero-in">
-        <img class="hero-emblem" src="assets/emblem.jpg" width="640" height="640" alt="INNOX AI WORKSHOP emblem">
-        <h1>Engineering<br><span class="grad">the next.</span></h1>
-        <p class="lead">Exploring the possibilities of AI, automation and creative technology.</p>
+      <div class="wrap">
+        <h1>Engineering What's Next.</h1>
+        <p class="lead">INNOX builds intelligent digital experiences, practical software solutions and automation for businesses and founders.</p>
         <div class="actions">
-          <a class="btn primary" href="skills.html">Explore Skills</a>
-          <a class="btn" href="#about">About INNOX</a>
+          <a class="btn primary" href="#solutions">Explore Our Solutions</a>
+          <a class="btn outline" href="contact.html">Start a Project</a>
+        </div>
+        <span class="demo-tag">This website is a demo built for freelance client presentations.</span>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="wrap">
+        <div class="section-head" data-reveal>
+          <p class="eyebrow">Technology With Purpose</p>
+          <h2>Practical engineering, built around real problems.</h2>
+          <p>INNOX combines software engineering with AI tooling to build things that actually work for the people who use them — not just demos.</p>
         </div>
       </div>
     </section>
 
-    <!-- ===== INNOX3D: the featured project ===== -->
-    <section id="projects" class="section star">
+    <section id="solutions" class="section alt">
       <div class="wrap">
-        <a class="one-card reveal" href="skills.html">
-          <h2>Explore our Claude engines &amp; skills</h2>
-          <p>Turn your ideas into animated stories. Watch our Minecraft-style demos, and see what is coming next: Roblox-style worlds, 2.5D animation and more.</p>
-          <span class="btn primary">Explore now &rarr;</span>
-        </a>
-        <article class="row-item reveal">
-          <span class="status">Also in the workshop</span>
-          <h3>INNOX AI EXPERIMENTS</h3>
-          <p>A collection of experimental AI workflows and creative technology projects.</p>
-        </article>
-      </div>
-    </section>
-
-    <!-- ===== TECHNOLOGY ===== -->
-    <section id="technology" class="section alt">
-      <div class="wrap">
-        <div class="section-head reveal">
-          <h2>Technology</h2>
-          <p>What INNOX builds, and what it builds on.</p>
+        <div class="section-head" data-reveal>
+          <p class="eyebrow">Solutions</p>
+          <h2>What INNOX offers</h2>
+          <p>Two areas are active today. More are in development and will open as they're ready — nothing here is overstated.</p>
         </div>
-        <div class="split">
-          <div class="panel reveal">
-            <h3>Made by INNOX</h3>
-            <ul class="list">
-              <li><b>INNOX3D workflow</b>The process linking instructions to video output.</li>
-              <li><b>Custom Claude skill</b>Task instructions written for the workflow.</li>
-              <li><b>Supporting scripts</b>Code that connects the production steps.</li>
-              <li><b>This website</b>Built with HTML, CSS and vanilla JavaScript.</li>
+        <div class="grid cols-3">
+          <div class="card" data-reveal>
+            <span class="tag live">Active</span>
+            <h3>AI &amp; Automation</h3>
+            <p>Custom AI workflows and automation that remove repetitive work from a business.</p>
+            <ul>
+              <li>Custom AI workflows</li>
+              <li>Business process automation</li>
+              <li>AI-powered internal tools</li>
             </ul>
           </div>
-          <div class="panel reveal">
-            <h3>External models and services</h3>
-            <ul class="list">
-              <li><b>Claude, by Anthropic</b>The AI model that powers INNOX3D. INNOX did not create or train it.</li>
-              <li><b>Web standards</b>HTML, CSS and JavaScript are open technologies.</li>
-              <!-- Add other services you really use (renderer, voice tool, etc.) here -->
+          <div class="card" data-reveal>
+            <span class="tag live">Active</span>
+            <h3>Website Development</h3>
+            <p>Fast, clean websites and web apps built to a client's exact brief.</p>
+            <ul>
+              <li>Landing pages &amp; business sites</li>
+              <li>Web applications</li>
+              <li>Dashboards &amp; API integrations</li>
+            </ul>
+          </div>
+          <div class="card" data-reveal>
+            <span class="tag soon">In development</span>
+            <h3>Digital Products</h3>
+            <p>Reusable templates and tools for developers and creators — not available yet.</p>
+            <ul>
+              <li>Website templates</li>
+              <li>Automation templates</li>
+              <li>Developer resources</li>
             </ul>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- ===== ABOUT ===== -->
-    <section id="about" class="section">
-      <div class="wrap about reveal">
-        <h2>About INNOX</h2>
-        <div>
-          <p class="big">INNOX AI WORKSHOP is an independent experimental AI development studio focused on learning, building and exploring technology.</p>
+    <section id="why" class="section">
+      <div class="wrap">
+        <div class="section-head" data-reveal>
+          <p class="eyebrow">Why INNOX</p>
+          <h2>Built on substance, not slogans.</h2>
+        </div>
+        <div class="grid cols-3">
+          <div class="card" data-reveal><h3>Practical engineering</h3><p>Solutions sized to the actual problem, not over-built for its own sake.</p></div>
+          <div class="card" data-reveal><h3>Creative problem-solving</h3><p>Finding the simplest path to a working result.</p></div>
+          <div class="card" data-reveal><h3>Modern technology</h3><p>Current tools and techniques, applied where they genuinely help.</p></div>
         </div>
       </div>
     </section>
 
-    <!-- ===== CONTACT (replace the placeholders) ===== -->
-    <section id="contact" class="section alt">
+    <section class="section alt">
       <div class="wrap">
-        <div class="section-head reveal">
-          <h2>Contact</h2>
-          <p>Questions about a project or an idea worth exploring? Get in touch by email.</p>
+        <div class="section-head" data-reveal>
+          <p class="eyebrow">Process</p>
+          <h2>How a project runs</h2>
         </div>
-        <dl class="contact reveal">
-          <div><dt>Email</dt><dd><a href="mailto:innoxedits@gmail.com">innoxedits@gmail.com</a></dd></div>
-          <div><dt>YouTube</dt><dd><a href="https://www.youtube.com/@innoxedits" target="_blank" rel="noopener">@innoxedits</a></dd></div>
-          
-        </dl>
+        <div class="process">
+          <div class="step" data-reveal><b>01</b><span>Discover</span></div>
+          <div class="step" data-reveal><b>02</b><span>Plan</span></div>
+          <div class="step" data-reveal><b>03</b><span>Design</span></div>
+          <div class="step" data-reveal><b>04</b><span>Develop</span></div>
+          <div class="step" data-reveal><b>05</b><span>Test</span></div>
+          <div class="step" data-reveal><b>06</b><span>Deliver</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta">
+      <div class="wrap">
+        <h2>Have an idea worth building?</h2>
+        <p>Let's turn your next digital idea into something real.</p>
+        <a class="btn primary" href="contact.html">Start a Project</a>
       </div>
     </section>
   </main>
 
-  <!-- ===== FOOTER ===== -->
-  <footer class="footer">
-    <div class="wrap footer-row">
-      <div class="footer-brand"><img src="assets/logo.png" width="44" height="44" alt=""><p><strong>INNOX AI WORKSHOP</strong><br>Engineering the next.</p></div>
-      <a href="#home">Back to top</a>
+  <footer>
+    <div class="wrap">
+      <div class="footer-top">
+        <a class="footer-brand" href="index.html#home"><img src="assets/logo.png" alt="">INNOX</a>
+        <nav class="footer-links">
+          <a href="index.html#solutions">Solutions</a>
+          <a href="about.html">About</a>
+          <a href="contact.html">Contact</a>
+          <a href="policies.html#terms">Terms</a>
+          <a href="policies.html#privacy">Privacy</a>
+        </nav>
+      </div>
+      <p class="fine-print">© <span id="year"></span> INNOX. Independent technology studio. This site is a demo used for freelance client presentations.</p>
     </div>
-    <div class="wrap"><nav class="legal-links" aria-label="Policies"><a href="policies.html#terms">Terms</a><a href="policies.html#refunds">Refunds</a><a href="policies.html#privacy">Privacy</a></nav></div>
-    <div class="wrap"><p class="fine">Not affiliated with Mojang, Microsoft or Roblox. Claude is a product of Anthropic. INNOX AI WORKSHOP is independent and is not affiliated with Anthropic. &copy; <span data-year>2026</span></p></div>
   </footer>
+
   <script src="js/main.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="js/auth.js"></script>

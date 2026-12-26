@@ -1,4 +1,4 @@
-/* ===== Google login (Supabase Auth) =====
+/* ===== Client sign-in (Supabase Auth) =====
    The URL and publishable key are meant to be public.
    Never put a service_role / secret key or a Google Client Secret here. */
 (function () {
@@ -10,11 +10,15 @@
   if (!header) return;
   var bar = document.createElement('div');
   bar.className = 'login-bar';
-  bar.innerHTML = '<div class="wrap login-row"><span class="login-text" role="status">Sign in to show us your support</span>' +
-    '<button type="button" class="login-btn">Sign in with Google</button></div>';
+  bar.innerHTML = '<div class="wrap login-row"><span class="login-text" role="status">Client sign-in</span>' +
+    '<button type="button" class="login-btn email" disabled title="Email sign-in is not supported yet">Continue with email</button>' +
+    '<button type="button" class="login-btn google">Continue with Google</button></div>';
   header.insertBefore(bar, header.firstChild);
   var text = bar.querySelector('.login-text');
-  var btn = bar.querySelector('.login-btn');
+  var emailBtn = bar.querySelector('.login-btn.email');
+  var btn = bar.querySelector('.login-btn.google');
+
+  emailBtn.addEventListener('click', function () { text.textContent = 'Email sign-in is not supported yet.'; });
 
   if (!window.supabase) {            /* library blocked or offline */
     btn.addEventListener('click', function () { text.textContent = 'Sign-in could not load. Check your internet and reload.'; });
@@ -27,11 +31,11 @@
     user = session ? session.user : null;
     if (user) {
       var name = (user.user_metadata && user.user_metadata.full_name) || user.email;
-      text.textContent = 'Thanks for your support, ' + String(name).split(' ')[0] + '!';
+      text.textContent = 'Signed in as ' + String(name).split(' ')[0];
       btn.textContent = 'Sign out';
     } else {
-      text.textContent = 'Sign in to show us your support';
-      btn.textContent = 'Sign in with Google';
+      text.textContent = 'Client sign-in';
+      btn.textContent = 'Continue with Google';
     }
   }
   sb.auth.onAuthStateChange(function (event, session) { show(session); });
@@ -39,7 +43,7 @@
   btn.addEventListener('click', function () {
     if (user) { sb.auth.signOut(); return; }
     btn.disabled = true;
-    /* Ask first whether Google login is switched on, so nobody lands on an error page */
+    /* Ask first whether Google sign-in is switched on, so nobody lands on an error page */
     fetch(URL_ + '/auth/v1/settings', { headers: { apikey: KEY } })
       .then(function (r) { if (!r.ok) throw new Error(); return r.json(); })
       .then(function (s) {
