@@ -6,8 +6,8 @@ const TALK = VIEW | SEND | HISTORY;
 
 // name, colour, permissions, shown separately (top to bottom)
 const ROLES = [
-  ['Owner', 0xf1c40f, 0n, true], ['Admin', 0xe74c3c, 0n, true],
-  ['Moderator', 0x2ecc71, 8192n | (1n << 40n), true], ['YouTuber', 0xff0000, 0n, true],
+  ['Owner', 0xf1c40f, 0n, true], ['Admin', 0xe74c3c, 2n | 4n | 16n | 8192n | 268435456n | (1n << 40n), true],
+  ['Moderator', 0x2ecc71, 2n | 8192n | (1n << 40n), true], ['YouTuber', 0xff0000, 0n, true],
   ['Friend', 0x9b59b6, 0n, true], ['VIP Member', 0x2f7bff, 0n, true],
   ['Premium Buyer', 0x00d1ff, 0n, true], ['Supporter', 0xff73fa, 0n, true],
   ['Creator', 0xe67e22, 0n, false], ['Beta Tester', 0x1abc9c, 0n, false],
@@ -20,8 +20,8 @@ const STAFF = ['Owner', 'Admin', 'Moderator'];
 const LAYOUT = [
   ['📌 START HERE', 'all', 'staff', ['verify', 'welcome', 'rules', 'announcements', 'updates'], []],
   ['🎬 SKILLS', 'member', 'staff', ['skill-showcase', 'minecraft-style', 'roblox-style-soon', '2-5d-animation-soon'], []],
-  ['💬 COMMUNITY', 'member', 'member', ['general', 'introductions', 'your-creations', 'ideas', 'memes', 'bot-commands'], []],
-  ['✨ PERKS', 'member', 'staff', ['giveaways', 'get-roles'], []],
+  ['💬 COMMUNITY', 'member', 'member', ['general', 'introductions', 'your-creations', 'ideas', 'memes', 'bot-commands', 'do-not-post'], []],
+  ['✨ PERKS', 'member', 'staff', ['giveaways', 'get-roles', 'paid-services'], []],
   ['▶️ YOUTUBE', 'member', 'member', ['youtube-videos', 'self-promo'], []],
   ['🛠 SUPPORT', 'member', 'member', ['help', 'bug-reports', 'create-ticket'], []],
   ['💎 VIP', ['VIP Member', 'Premium Buyer'], ['VIP Member', 'Premium Buyer'], ['vip-chat', 'vip-downloads'], []],
@@ -82,6 +82,8 @@ async function setup(env) {
     }
   }
   const panels = [
+    ['paid-services', '💎 **INNOX paid services** (opening soon)\n⭐ INNOX ALL-ACCESS: $35 per month, standard skills\n🎬 Premium skills: $15 each, one-time\n🚧 Nothing can be bought yet. Never pay anyone who messages you privately.\n🌐 ' + SITE + '/vault'],
+    ['do-not-post', '🚫 **DO NOT POST HERE** 🚫\nThis is a trap for spam bots. Anyone who writes here is removed automatically.'],
     ['welcome', '👋 **Welcome to INNOX AI WORKSHOP!** Engineering the next.\n🎬 See our skills in #skill-showcase\n💬 Say hi in #general\n🌐 ' + SITE],
     ['rules', '📜 **Rules**\n1️⃣ Be kind and respectful\n2️⃣ No spam or unwanted ads\n3️⃣ No NSFW content\n4️⃣ Never share private info\n5️⃣ Do not share or resell paid skill files\n6️⃣ Follow Discord’s Terms'],
     ['verify', 'Welcome to **INNOX AI WORKSHOP**! Press the button to verify and unlock the server.', button('verify', '✅ Verify', 3)],
@@ -91,6 +93,7 @@ async function setup(env) {
     const c = channels.find((x) => x.name === name && x.type === 0);
     if (c && !c.last_message_id) await api(env, 'POST', `/channels/${c.id}/messages`, { content, components: row ? [row] : [] });
   }
+  await autoModeration(env, roles, channels);
   return true;
 }
 
@@ -221,6 +224,12 @@ export class Claims {
   async fetch(req) {
     const q = new URL(req.url).searchParams, user = q.get('user'), limit = Number(q.get('limit'));
     return this.state.blockConcurrencyWhile(async () => {
+      const warned = q.get('warns');
+      if (warned) {
+        let n = (await this.state.storage.get(warned)) || 0;
+        if (q.get('add')) await this.state.storage.put(warned, ++n);
+        return new Response(JSON.stringify({ count: n }));
+      }
       const list = (await this.state.storage.get('list')) || [];
       let ok = list.includes(user);
       if (!ok && list.length < limit) { list.push(user); await this.state.storage.put('list', list); ok = true; }
@@ -271,9 +280,133 @@ async function endGiveaways(env) {
   }
 }
 
+// ---- Discord's own AutoMod: blocks messages instantly ----
+const WORDS_RULE = 'INNOX banned words';
+async function autoModeration(env, roles, channels) {
+  const path = `/guilds/${env.GUILD_ID}/auto-moderation/rules`;
+  const have = await api(env, 'GET', path);
+  const logs = channels.find((c) => c.name === 'mod-logs' && c.type === 0);
+  const exempt_roles = roles.filter((r) => STAFF.includes(r.name)).map((r) => r.id);
+  const rules = [
+    [WORDS_RULE, 1, { keyword_filter: ['*discord.gg/*', '*discord.com/invite/*', '*free nitro*'] }],
+    ['INNOX bad language', 4, { presets: [1, 2, 3] }],
+    ['INNOX spam', 3, undefined],
+    ['INNOX mention spam', 5, { mention_total_limit: 5 }],
+  ];
+  for (const [name, trigger_type, trigger_metadata] of rules) {
+    // Discord allows only one of each preset, spam and mention rule
+    if (have.some((r) => r.name === name || (trigger_type !== 1 && r.trigger_type === trigger_type))) continue;
+    const actions = [{ type: 1 }];
+    if (logs) actions.push({ type: 2, metadata: { channel_id: logs.id } });
+    await api(env, 'POST', path, { name, event_type: 1, trigger_type, trigger_metadata, actions, enabled: true, exempt_roles });
+  }
+}
+
+async function bannedWord(env, i) {
+  if (!can(i, 32n)) return 'Only admins can change banned words.';
+  const path = `/guilds/${env.GUILD_ID}/auto-moderation/rules`;
+  const rule = (await api(env, 'GET', path)).find((r) => r.name === WORDS_RULE);
+  if (!rule) return 'Run /setup first.';
+  const action = opt(i, 'action'), word = String(opt(i, 'word') || '').trim().toLowerCase();
+  let list = rule.trigger_metadata.keyword_filter || [];
+  if (action === 'list') return list.length ? 'Banned: ||' + list.join(', ') + '||' : 'No banned words.';
+  if (!word) return 'Type the word too.';
+  list = action === 'remove' ? list.filter((w) => w !== word) : [...new Set([...list, word])];
+  await api(env, 'PATCH', `${path}/${rule.id}`, { trigger_metadata: { keyword_filter: list } });
+  return action === 'remove' ? 'Removed ✅' : 'Banned ✅';
+}
+
+// ---- Warnings, DMs and staff actions ----
+async function log(env, text) {
+  const c = await channelNamed(env, 'mod-logs');
+  if (c) await api(env, 'POST', `/channels/${c.id}/messages`, { content: text, allowed_mentions: { parse: [] } });
+}
+
+async function dm(env, userId, content) {
+  try {
+    const c = await api(env, 'POST', '/users/@me/channels', { recipient_id: userId });
+    await api(env, 'POST', `/channels/${c.id}/messages`, { content, allowed_mentions: { parse: [] } });
+    return true;
+  } catch { return false; }
+}
+
+// staff can only act on people below them
+async function outranks(env, i, targetId) {
+  const g = await api(env, 'GET', `/guilds/${env.GUILD_ID}`);
+  if (targetId === g.owner_id || targetId === i.member.user.id || targetId === env.APP_ID) return false;
+  if (i.member.user.id === g.owner_id) return true;
+  let target;
+  try { target = await api(env, 'GET', `/guilds/${env.GUILD_ID}/members/${targetId}`); } catch (e) { if (e.status === 404) return true; throw e; }
+  const top = (ids) => Math.max(0, ...g.roles.filter((r) => ids.includes(r.id)).map((r) => r.position));
+  return top(i.member.roles) > top(target.roles);
+}
+
+const timeout = (env, id, minutes) => api(env, 'PATCH', `/guilds/${env.GUILD_ID}/members/${id}`,
+  { communication_disabled_until: new Date(Date.now() + minutes * 60000).toISOString() });
+
+async function msg(env, i) {
+  if (!can(i, MANAGE)) return 'Only staff can send DMs.';
+  const id = opt(i, 'user'), text = String(opt(i, 'text')).slice(0, 1800);
+  const sent = await dm(env, id, `📩 Message from **INNOX AI WORKSHOP** staff:\n${text}`);
+  await log(env, `📩 <@${i.member.user.id}> sent a DM to <@${id}>: ${text.slice(0, 500)}`);
+  return sent ? 'DM sent ✅' : 'Could not DM them. Their DMs are closed.';
+}
+
+async function moderate(env, i) {
+  const kind = i.data.name;
+  const need = { warn: 1n << 40n, warnings: 1n << 40n, timeout: 1n << 40n, kick: 2n, ban: 4n }[kind];
+  if (!can(i, need)) return 'You are not allowed to do that.';
+  const id = opt(i, 'user'), reason = String(opt(i, 'reason') || 'No reason given').slice(0, 300);
+  const box = env.CLAIMS.get(env.CLAIMS.idFromName('warns'));
+  if (kind === 'warnings') return `<@${id}> has ${(await (await box.fetch(`https://claims/?warns=${id}`)).json()).count} warning(s).`;
+  if (!(await outranks(env, i, id))) return 'You cannot do that to this person.';
+  let done;
+  if (kind === 'warn') {
+    const { count } = await (await box.fetch(`https://claims/?warns=${id}&add=1`)).json();
+    await dm(env, id, `⚠️ You were warned in INNOX AI WORKSHOP: ${reason} (warning ${count})`);
+    done = `⚠️ Warned <@${id}> (${count}): ${reason}`;
+    if (count >= 3) { await timeout(env, id, 60); done += '\n🔇 Timed out for 1 hour (3 or more warnings).'; }
+  } else if (kind === 'timeout') {
+    await timeout(env, id, opt(i, 'minutes'));
+    done = `🔇 Timed out <@${id}>: ${reason}`;
+  } else {
+    await dm(env, id, `You were ${kind === 'kick' ? 'kicked from' : 'banned from'} INNOX AI WORKSHOP: ${reason}`);
+    if (kind === 'kick') await api(env, 'DELETE', `/guilds/${env.GUILD_ID}/members/${id}`);
+    else await api(env, 'PUT', `/guilds/${env.GUILD_ID}/bans/${id}`, {});
+    done = `${kind === 'kick' ? '👢 Kicked' : '🔨 Banned'} <@${id}>: ${reason}`;
+  }
+  await log(env, `${done}\nBy <@${i.member.user.id}>`);
+  return done;
+}
+
+// ---- Honeypot: remove whoever writes in #do-not-post ----
+async function honeypot(env) {
+  const c = await channelNamed(env, 'do-not-post');
+  if (!c) return;
+  const list = await api(env, 'GET', `/channels/${c.id}/messages?limit=10`);
+  const people = [...new Set(list.filter((m) => !m.author.bot && !m.webhook_id).map((m) => m.author.id))];
+  if (!people.length) return;
+  const roles = await api(env, 'GET', `/guilds/${env.GUILD_ID}/roles`);
+  for (const id of people.slice(0, 5)) {
+    const m = await api(env, 'GET', `/guilds/${env.GUILD_ID}/members/${id}`).catch(() => null);
+    const staff = m && roles.some((r) => STAFF.includes(r.name) && m.roles.includes(r.id));
+    try {
+      if (m && !staff) {
+        // ban then unban: removes them and their last hour of messages, they can rejoin
+        await api(env, 'PUT', `/guilds/${env.GUILD_ID}/bans/${id}`, { delete_message_seconds: 3600 });
+        await api(env, 'DELETE', `/guilds/${env.GUILD_ID}/bans/${id}`);
+        await log(env, `🍯 Honeypot removed <@${id}>`);
+      }
+    } catch (e) { console.log(e.message); }
+    for (const x of list.filter((x) => x.author.id === id)) {
+      await api(env, 'DELETE', `/channels/${c.id}/messages/${x.id}`).catch(() => {});
+    }
+  }
+}
+
 const REPLIES = {
   youtube: '▶️ https://www.youtube.com/@innoxedits',
-  commands: '**Everyone:** /website /youtube /skills /help /commands\n**Staff:** /announce /ann /clear /giveaway /emojirole\n**Admin:** /setup',
+  commands: '**Everyone:** /website /youtube /skills /help /commands\n**Staff:** /announce /ann /clear /giveaway /emojirole /msg /warn /warnings /timeout /kick /ban /bannedword\n**Admin:** /setup',
   website: `🌐 ${SITE}`,
   skills: '**Minecraft-style town:** demos ready\n**Roblox-style town:** coming soon\n**2.5D animation:** coming soon\n' + SITE + '/skills',
   help: 'Open a ticket in #create-ticket, or email innoxedits@gmail.com',
@@ -297,6 +430,18 @@ const COMMANDS = [
     { type: 3, name: 'role', description: 'Role name, for example OG', required: true },
     { type: 4, name: 'limit', description: 'Only this many people (leave empty for no limit)', min_value: 1, max_value: 1000 },
   ] },
+  { name: 'msg', description: 'DM a person', default_member_permissions: '8192', options: [
+    { type: 6, name: 'user', description: 'Who', required: true }, { type: 3, name: 'text', description: 'Message', required: true }] },
+  ...[['warn', 'Warn a person', 1n << 40n], ['warnings', 'Count warnings', 1n << 40n], ['timeout', 'Mute for some minutes', 1n << 40n],
+    ['kick', 'Kick a person', 2n], ['ban', 'Ban a person', 4n]].map(([name, description, bit]) => ({
+    name, description, default_member_permissions: String(bit), options: [
+      { type: 6, name: 'user', description: 'Who', required: true },
+      ...(name === 'timeout' ? [{ type: 4, name: 'minutes', description: 'Minutes', required: true, min_value: 1, max_value: 40320 }] : []),
+      ...(name === 'warnings' ? [] : [{ type: 3, name: 'reason', description: 'Why' }]),
+    ] })),
+  { name: 'bannedword', description: 'Add, remove or list banned words', default_member_permissions: '32', options: [
+    { type: 3, name: 'action', description: 'What to do', required: true, choices: ['add', 'remove', 'list'].map((v) => ({ name: v, value: v })) },
+    { type: 3, name: 'word', description: 'The word' }] },
   { name: 'clear', description: 'Delete recent messages', default_member_permissions: '8192',
     options: [{ type: 4, name: 'amount', description: '1 to 100', required: true, min_value: 1, max_value: 100 }] },
 ];
@@ -334,6 +479,8 @@ export default {
     if (name === 'announce' || name === 'ann') return can(i, MANAGE) ? json(ANNOUNCE_FORM) : reply('Only staff can announce.');
 
     const jobs = {
+      msg: () => msg(env, i), bannedword: () => bannedWord(env, i),
+      ...Object.fromEntries(['warn', 'warnings', 'timeout', 'kick', 'ban'].map((n) => [n, () => moderate(env, i)])),
       giveaway: () => giveaway(env, i), emojirole: () => emojiRole(env, i),
       setup: async () => {
         if (!(BigInt(i.member.permissions) & 8n)) return 'Only an admin can run this.';
@@ -362,7 +509,7 @@ export default {
   // every minute: auto-role and finished giveaways
   async scheduled(event, env) {
     if (!env.DISCORD_TOKEN || !env.GUILD_ID) return;
-    for (const job of [autoRole, endGiveaways]) {
+    for (const job of [honeypot, autoRole, endGiveaways]) {
       try { await job(env); } catch (e) { console.log(e.message); }
     }
   },
