@@ -485,7 +485,8 @@ function quick(i, name) {
 }
 
 // ---- One command adds all INNOX emojis ----
-const EMOJIS = ['innox', 'innox_badge', 'innox_ice', 'innox_gg', 'innox_new', 'innox_vip', 'innox_win', 'innox_lol', 'innox_wow', 'innox_hi'];
+const EMOJIS = ['innox', 'innox_badge', 'innox_ice', 'innox_gg', 'innox_new', 'innox_vip', 'innox_win', 'innox_lol', 'innox_wow', 'innox_hi',
+  ...['laugh', 'cry', 'angry', 'sleep', 'love', 'cool', 'shock', 'think', 'wink', 'shy', 'sus', 'fire'].map((m) => 'innox_' + m)];
 const EMOJI_URL = 'https://raw.githubusercontent.com/INNOX-Dev9/innox-ai-workshop/main/discord-bot/emojis/';
 
 async function addEmojis(env, i) {
@@ -493,13 +494,15 @@ async function addEmojis(env, i) {
   const path = `/guilds/${env.GUILD_ID}/emojis`;
   const have = (await api(env, 'GET', path)).map((e) => e.name);
   let added = 0;
-  for (const name of EMOJIS.filter((n) => !have.includes(n))) {
+  const missing = EMOJIS.filter((n) => !have.includes(n));
+  for (const name of missing.slice(0, 20)) {
     const file = await fetch(EMOJI_URL + name + '.png');
     if (!file.ok) return 'Could not download the emoji pictures.';
     const image = 'data:image/png;base64,' + btoa(String.fromCharCode(...new Uint8Array(await file.arrayBuffer())));
     await api(env, 'POST', path, { name, image });
     added++;
   }
+  if (missing.length > added) return `Added ${added} emojis. Run /emojis again for the rest.`;
   return added ? `Added ${added} emojis 🎉 Try :innox:` : 'All INNOX emojis are already here ✅';
 }
 
