@@ -11,6 +11,7 @@ const ROLES = [
   ['Friend', 0x9b59b6, 0n, true], ['VIP Member', 0x2f7bff, 0n, true],
   ['Premium Buyer', 0x00d1ff, 0n, true], ['Supporter', 0xff73fa, 0n, true],
   ['Creator', 0xe67e22, 0n, false], ['Beta Tester', 0x1abc9c, 0n, false],
+  ['Level 20', 0xffd700, 0n, false], ['Level 10', 0x00ff99, 0n, false], ['Level 5', 0x66ccff, 0n, false],
   ['Updates', 0xbfe0ff, 0n, false], ['Member', 0xc6cfdb, 0n, false],
   ['Verified', 0x95a5a6, 0n, false], ['Unverified', 0x555555, 0n, false],
 ];
@@ -176,7 +177,7 @@ async function channelNamed(env, name) {
 }
 
 // ---- Emoji roles, with an optional limit ----
-const PROTECTED = [...STAFF, 'VIP Member', 'Premium Buyer', 'Verified', 'Unverified', 'Member'];
+const PROTECTED = [...STAFF, 'VIP Member', 'Premium Buyer', 'Verified', 'Unverified', 'Member', 'Level 5', 'Level 10', 'Level 20'];
 
 async function emojiRole(env, i) {
   if (!can(i, 268435456n)) return 'Only staff who can manage roles can use this.';
@@ -222,8 +223,25 @@ async function claimRole(env, i) {
 export class Claims {
   constructor(state) { this.state = state; }
   async fetch(req) {
+    if (req.method === 'POST') {
+      const { seen, add } = await req.json();
+      return this.state.blockConcurrencyWhile(async () => {
+        const last = (await this.state.storage.get('last')) || {}, xp = (await this.state.storage.get('xp')) || {}, ups = [];
+        for (const [id, n] of Object.entries(add)) {
+          const before = levelOf(xp[id] || 0);
+          xp[id] = (xp[id] || 0) + n;
+          if (levelOf(xp[id]) > before) ups.push({ id, level: levelOf(xp[id]) });
+        }
+        await this.state.storage.put({ last: { ...last, ...seen }, xp });
+        return new Response(JSON.stringify({ ups }));
+      });
+    }
     const q = new URL(req.url).searchParams, user = q.get('user'), limit = Number(q.get('limit'));
     return this.state.blockConcurrencyWhile(async () => {
+      if (q.get('levels')) {
+        const [last, xp] = [await this.state.storage.get('last'), await this.state.storage.get('xp')];
+        return new Response(JSON.stringify({ last: last || {}, xp: xp || {} }));
+      }
       const warned = q.get('warns');
       if (warned) {
         let n = (await this.state.storage.get(warned)) || 0;
@@ -404,9 +422,71 @@ async function honeypot(env) {
   }
 }
 
+// ---- Levels: 15 XP for each minute you chat ----
+const XP_CHANNELS = ['general', 'introductions', 'your-creations', 'ideas', 'memes', 'bot-commands', 'help'];
+const levelOf = (xp) => Math.floor(Math.sqrt(xp / 100));
+const levelBox = (env) => env.CLAIMS.get(env.CLAIMS.idFromName('levels'));
+const levelData = async (env) => (await levelBox(env).fetch('https://claims/?levels=1')).json();
+
+async function countXp(env) {
+  const channels = (await api(env, 'GET', `/guilds/${env.GUILD_ID}/channels`)).filter((c) => c.type === 0);
+  const { last } = await levelData(env);
+  const seen = {}, add = {};
+  for (const c of channels.filter((c) => XP_CHANNELS.includes(c.name))) {
+    // only channels with something new are read
+    if (!c.last_message_id || c.last_message_id === last[c.id]) continue;
+    seen[c.id] = c.last_message_id;
+    if (!last[c.id]) continue;
+    const list = await api(env, 'GET', `/channels/${c.id}/messages?limit=50&after=${last[c.id]}`);
+    for (const m of list) if (!m.author.bot) add[m.author.id] = 15;
+  }
+  if (!Object.keys(seen).length) return;
+  const { ups } = await (await levelBox(env).fetch('https://claims/', { method: 'POST', body: JSON.stringify({ seen, add }) })).json();
+  if (!ups.length) return;
+  const roles = await api(env, 'GET', `/guilds/${env.GUILD_ID}/roles`);
+  const out = channels.find((x) => x.name === 'bot-commands');
+  for (const { id, level } of ups.slice(0, 5)) {
+    const role = roles.find((r) => r.name === `Level ${level}`);
+    if (role) await api(env, 'PUT', `/guilds/${env.GUILD_ID}/members/${id}/roles/${role.id}`).catch((e) => console.log(e.message));
+    if (out) await api(env, 'POST', `/channels/${out.id}/messages`, {
+      content: `🎉 <@${id}> reached **level ${level}**! ⭐`, allowed_mentions: { users: [id] },
+    });
+  }
+}
+
+async function rank(env, i) {
+  const { xp } = await levelData(env);
+  const id = opt(i, 'user') || i.member.user.id, mine = xp[id] || 0;
+  return `⭐ <@${id}>: level **${levelOf(mine)}** · ${mine} XP`;
+}
+
+async function leaderboard(env) {
+  const top = Object.entries((await levelData(env)).xp).sort((a, b) => b[1] - a[1]).slice(0, 10);
+  if (!top.length) return 'No XP yet. Start chatting! 💬';
+  return '🏆 **Top chatters**\n' + top.map(([id, x], n) => `${n + 1}. <@${id}> · level ${levelOf(x)} (${x} XP)`).join('\n');
+}
+
+// ---- Polls and fun ----
+const say = (content) => json({ type: 4, data: { content, allowed_mentions: { parse: [] } } });
+const pick = (n) => crypto.getRandomValues(new Uint32Array(1))[0] % n;
+
+function quick(i, name) {
+  if (name === 'poll') {
+    const answers = [1, 2, 3, 4, 5].map((n) => opt(i, 'option' + n)).filter(Boolean)
+      .map((text) => ({ poll_media: { text: String(text).slice(0, 55) } }));
+    return json({ type: 4, data: { poll: { question: { text: String(opt(i, 'question')).slice(0, 300) },
+      answers, duration: opt(i, 'hours') || 24, allow_multiselect: false } } });
+  }
+  if (name === 'coinflip') return say(pick(2) ? '🪙 Heads!' : '🪙 Tails!');
+  if (name === 'dice') return say(`🎲 You rolled **${pick(6) + 1}**`);
+  if (name === '8ball') return say(`🎱 ${String(opt(i, 'question')).slice(0, 200)}\n**${['Yes!', 'No.', 'Maybe…', 'Definitely ✨', 'Ask again later', 'I doubt it'][pick(6)]}**`);
+  if (name === 'suggest') return say(`💡 **Suggestion** from <@${i.member.user.id}>:\n${String(opt(i, 'idea')).slice(0, 1500)}\n👍 👎 React to vote`);
+  return null;
+}
+
 const REPLIES = {
   youtube: '▶️ https://www.youtube.com/@innoxedits',
-  commands: '**Everyone:** /website /youtube /skills /help /commands\n**Staff:** /announce /ann /clear /giveaway /emojirole /msg /warn /warnings /timeout /kick /ban /bannedword\n**Admin:** /setup',
+  commands: '**Everyone:** /website /youtube /skills /help /commands /rank /leaderboard /poll /suggest /8ball /dice /coinflip\n**Staff:** /announce /ann /clear /giveaway /emojirole /msg /warn /warnings /timeout /kick /ban /bannedword\n**Admin:** /setup',
   website: `🌐 ${SITE}`,
   skills: '**Minecraft-style town:** demos ready\n**Roblox-style town:** coming soon\n**2.5D animation:** coming soon\n' + SITE + '/skills',
   help: 'Open a ticket in #create-ticket, or email innoxedits@gmail.com',
@@ -442,6 +522,16 @@ const COMMANDS = [
   { name: 'bannedword', description: 'Add, remove or list banned words', default_member_permissions: '32', options: [
     { type: 3, name: 'action', description: 'What to do', required: true, choices: ['add', 'remove', 'list'].map((v) => ({ name: v, value: v })) },
     { type: 3, name: 'word', description: 'The word' }] },
+  { name: 'poll', description: 'Start a poll', options: [
+    { type: 3, name: 'question', description: 'What to ask', required: true }, { type: 3, name: 'option1', description: 'First choice', required: true }, { type: 3, name: 'option2', description: 'Second choice', required: true },
+    { type: 3, name: 'option3', description: 'Third choice', required: false }, { type: 3, name: 'option4', description: 'Fourth choice', required: false }, { type: 3, name: 'option5', description: 'Fifth choice', required: false },
+    { type: 4, name: 'hours', description: 'How long (default 24)', min_value: 1, max_value: 768 }] },
+  { name: 'rank', description: 'Your level', options: [{ type: 6, name: 'user', description: 'Someone else' }] },
+  { name: 'leaderboard', description: 'Top chatters' },
+  { name: 'suggest', description: 'Share an idea', options: [{ type: 3, name: 'idea', description: 'Your idea', required: true }] },
+  { name: '8ball', description: 'Ask the magic ball', options: [{ type: 3, name: 'question', description: 'Your question', required: true }] },
+  { name: 'dice', description: 'Roll a dice' },
+  { name: 'coinflip', description: 'Flip a coin' },
   { name: 'clear', description: 'Delete recent messages', default_member_permissions: '8192',
     options: [{ type: 4, name: 'amount', description: '1 to 100', required: true, min_value: 1, max_value: 100 }] },
 ];
@@ -476,9 +566,12 @@ export default {
     if (i.guild_id !== env.GUILD_ID) return json({ type: 4, data: { content: 'This bot is for INNOX only.', flags: 64 } });
     const name = i.data.name || i.data.custom_id;
     if (REPLIES[name]) return reply(REPLIES[name]);
+    const fun = quick(i, name);
+    if (fun) return fun;
     if (name === 'announce' || name === 'ann') return can(i, MANAGE) ? json(ANNOUNCE_FORM) : reply('Only staff can announce.');
 
     const jobs = {
+      rank: () => rank(env, i), leaderboard: () => leaderboard(env),
       msg: () => msg(env, i), bannedword: () => bannedWord(env, i),
       ...Object.fromEntries(['warn', 'warnings', 'timeout', 'kick', 'ban'].map((n) => [n, () => moderate(env, i)])),
       giveaway: () => giveaway(env, i), emojirole: () => emojiRole(env, i),
@@ -509,7 +602,7 @@ export default {
   // every minute: auto-role and finished giveaways
   async scheduled(event, env) {
     if (!env.DISCORD_TOKEN || !env.GUILD_ID) return;
-    for (const job of [honeypot, autoRole, endGiveaways]) {
+    for (const job of [honeypot, autoRole, endGiveaways, countXp]) {
       try { await job(env); } catch (e) { console.log(e.message); }
     }
   },
@@ -521,7 +614,12 @@ async function autoRole(env) {
     const un = (await api(env, 'GET', g + '/roles')).find((r) => r.name === 'Unverified');
     if (!un) return;
     const members = await api(env, 'GET', g + '/members?limit=1000');
-    for (const m of members.filter((m) => !m.user.bot && m.roles.length === 0).slice(0, 40)) {
+    for (const m of members.filter((m) => !m.user.bot && m.roles.length === 0).slice(0, 10)) {
       await api(env, 'PUT', `${g}/members/${m.user.id}/roles/${un.id}`);
+      const c = await channelNamed(env, 'welcome');
+      if (c) await api(env, 'POST', `/channels/${c.id}/messages`, {
+        content: `👋 Welcome <@${m.user.id}> to **INNOX AI WORKSHOP**! ✨\nWe make AI skills for animated videos 🎬\n✅ Verify in #verify · 📜 Read #rules\n🌐 ${SITE}`,
+        allowed_mentions: { users: [m.user.id] },
+      });
     }
 }
