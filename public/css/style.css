@@ -276,3 +276,16 @@ video.short{flex:0 0 240px;width:240px;min-width:0}
 .login-row{display:flex;align-items:center;justify-content:space-between;gap:.75rem;padding-block:.4rem;font-size:.85rem;color:var(--ice)}
 .login-btn{flex:none;min-height:36px;padding:0 .9rem;border:1px solid var(--blue);border-radius:999px;background:var(--blue);color:#fff;font:600 .8rem var(--display);cursor:pointer}
 .login-btn:disabled{opacity:.6}
+
+/* ===== Demo checkout (no real payment) ===== */
+.btn.buy-demo{background:var(--ice);color:var(--navy);border:1px solid var(--silver)}
+#checkout{border:none;border-radius:16px;padding:1.4rem;max-width:380px;width:92vw;background:var(--navy);color:#fff;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+#checkout::backdrop{background:rgba(2,4,10,.7)}
+.demo-banner{background:#3a2a00;color:#ffd166;border:1px solid #ffd166;border-radius:8px;padding:.5rem .7rem;font-size:.8rem;font-weight:600}
+.co-plan{font-weight:700;margin-top:.8rem}
+.co-price{color:var(--ice);margin-bottom:.6rem}
+.fake-pay label{display:block;font-size:.78rem;color:var(--silver);margin:.5rem 0 .2rem}
+.fake-pay input{width:100%;padding:.55rem .6rem;border-radius:8px;border:1px solid var(--silver);background:#0d1630;color:#fff;cursor:not-allowed}
+.fake-pay .row2{display:flex;gap:.6rem}
+.fake-pay .row2 label{flex:1}
+.co-result{margin-top:.8rem;background:#0d1630;border:1px solid var(--blue);border-radius:8px;padding:.6rem .7rem;font-size:.85rem}

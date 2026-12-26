@@ -47,6 +47,7 @@
         <div class="actions">
           <a class="btn primary" href="#membership">Explore Membership</a>
           <a class="btn silver" href="#premium">Explore Premium Skills</a>
+            <button class="btn buy-demo" type="button" data-plan="PREMIUM SKILL" data-price="$15 one-time">Buy</button>
         </div>
         <p class="notice"><b>Preview:</b> INNOX Vault is not open yet. Nothing can be bought or downloaded.</p>
       </div>
@@ -69,6 +70,7 @@
             </ul>
             <p class="excl">Premium skills are not included.</p>
             <a class="btn primary" href="#library">Explore Membership</a>
+            <button class="btn buy-demo" type="button" data-plan="INNOX ALL-ACCESS" data-price="$35 / month">Buy</button>
           </div>
           <div class="plan prem reveal">
             <span class="status">Sold separately</span>
@@ -82,6 +84,7 @@
             </ul>
             <p class="excl">No membership needed.</p>
             <a class="btn silver" href="#premium">Explore Premium Skills</a>
+            <button class="btn buy-demo" type="button" data-plan="PREMIUM SKILL" data-price="$15 one-time">Buy</button>
           </div>
         </div>
         <p class="fine">Planned pricing in US dollars. Payments are not connected, and licence terms are not yet published.</p>
@@ -134,6 +137,25 @@
       <dl><div><dt>Category</dt><dd data-d="cat"></dd></div><div><dt>Access</dt><dd data-d="price"></dd></div></dl>
       <p class="notice">Demonstration listing. This product is not available yet.</p>
       <form method="dialog"><button class="btn primary">Close</button></form>
+    </dialog>
+  
+    <!-- ===== DEMO CHECKOUT (no real payment; nothing can be typed) ===== -->
+    <dialog id="checkout" aria-labelledby="co-title">
+      <p class="demo-banner">⚠️ DEMO PREVIEW — this is not a real checkout. You cannot enter real payment details here.</p>
+      <h2 id="co-title">Checkout</h2>
+      <p class="co-plan" data-co="plan"></p>
+      <p class="co-price" data-co="price"></p>
+      <form class="fake-pay" onsubmit="return false">
+        <label>Card number<input type="text" value="●●●● ●●●● ●●●● ●●●●" disabled></label>
+        <div class="row2">
+          <label>Expiry<input type="text" value="●●/●●" disabled></label>
+          <label>CVC<input type="text" value="●●●" disabled></label>
+        </div>
+        <label>Name on card<input type="text" value="Not available in demo" disabled></label>
+        <button class="btn primary" type="button" id="co-pay">Pay now</button>
+      </form>
+      <p class="co-result" id="co-result" hidden>🛈 It's a demo website — you can't fill in your bank details here. Real payments are not connected yet.</p>
+      <form method="dialog"><button class="btn silver small">Close</button></form>
     </dialog>
   </main>
 

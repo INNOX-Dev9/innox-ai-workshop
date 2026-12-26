@@ -104,3 +104,21 @@
     el.textContent = new Date().getFullYear();
   });
 })();
+
+/* ===== Demo checkout: no field is editable; clicking Pay only shows a message ===== */
+(function () {
+  const dialog = document.getElementById('checkout');
+  if (!dialog) return;
+  const plan = dialog.querySelector('[data-co="plan"]');
+  const price = dialog.querySelector('[data-co="price"]');
+  const result = document.getElementById('co-result');
+  const pay = document.getElementById('co-pay');
+  document.querySelectorAll('.buy-demo').forEach((btn) => btn.addEventListener('click', () => {
+    plan.textContent = btn.dataset.plan || '';
+    price.textContent = btn.dataset.price || '';
+    result.hidden = true;
+    dialog.showModal();
+  }));
+  pay.addEventListener('click', () => { result.hidden = false; });
+  dialog.addEventListener('close', () => { result.hidden = true; });
+})();
