@@ -484,9 +484,28 @@ function quick(i, name) {
   return null;
 }
 
+// ---- One command adds all INNOX emojis ----
+const EMOJIS = ['innox', 'innox_badge', 'innox_ice', 'innox_gg', 'innox_new', 'innox_vip', 'innox_win', 'innox_lol', 'innox_wow', 'innox_hi'];
+const EMOJI_URL = 'https://raw.githubusercontent.com/INNOX-Dev9/innox-ai-workshop/main/discord-bot/emojis/';
+
+async function addEmojis(env, i) {
+  if (!(BigInt(i.member.permissions) & 8n)) return 'Only an admin can run this.';
+  const path = `/guilds/${env.GUILD_ID}/emojis`;
+  const have = (await api(env, 'GET', path)).map((e) => e.name);
+  let added = 0;
+  for (const name of EMOJIS.filter((n) => !have.includes(n))) {
+    const file = await fetch(EMOJI_URL + name + '.png');
+    if (!file.ok) return 'Could not download the emoji pictures.';
+    const image = 'data:image/png;base64,' + btoa(String.fromCharCode(...new Uint8Array(await file.arrayBuffer())));
+    await api(env, 'POST', path, { name, image });
+    added++;
+  }
+  return added ? `Added ${added} emojis 🎉 Try :innox:` : 'All INNOX emojis are already here ✅';
+}
+
 const REPLIES = {
   youtube: '▶️ https://www.youtube.com/@innoxedits',
-  commands: '**Everyone:** /website /youtube /skills /help /commands /rank /leaderboard /poll /suggest /8ball /dice /coinflip\n**Staff:** /announce /ann /clear /giveaway /emojirole /msg /warn /warnings /timeout /kick /ban /bannedword\n**Admin:** /setup',
+  commands: '**Everyone:** /website /youtube /skills /help /commands /rank /leaderboard /poll /suggest /8ball /dice /coinflip\n**Staff:** /announce /ann /clear /giveaway /emojirole /msg /warn /warnings /timeout /kick /ban /bannedword\n**Admin:** /setup /emojis',
   website: `🌐 ${SITE}`,
   skills: '**Minecraft-style town:** demos ready\n**Roblox-style town:** coming soon\n**2.5D animation:** coming soon\n' + SITE + '/skills',
   help: 'Open a ticket in #create-ticket, or email innoxedits@gmail.com',
@@ -532,6 +551,7 @@ const COMMANDS = [
   { name: '8ball', description: 'Ask the magic ball', options: [{ type: 3, name: 'question', description: 'Your question', required: true }] },
   { name: 'dice', description: 'Roll a dice' },
   { name: 'coinflip', description: 'Flip a coin' },
+  { name: 'emojis', description: 'Add all INNOX emojis', default_member_permissions: '8' },
   { name: 'clear', description: 'Delete recent messages', default_member_permissions: '8192',
     options: [{ type: 4, name: 'amount', description: '1 to 100', required: true, min_value: 1, max_value: 100 }] },
 ];
@@ -571,6 +591,7 @@ export default {
     if (name === 'announce' || name === 'ann') return can(i, MANAGE) ? json(ANNOUNCE_FORM) : reply('Only staff can announce.');
 
     const jobs = {
+      emojis: () => addEmojis(env, i),
       rank: () => rank(env, i), leaderboard: () => leaderboard(env),
       msg: () => msg(env, i), bannedword: () => bannedWord(env, i),
       ...Object.fromEntries(['warn', 'warnings', 'timeout', 'kick', 'ban'].map((n) => [n, () => moderate(env, i)])),
