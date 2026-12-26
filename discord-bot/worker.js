@@ -486,7 +486,7 @@ function quick(i, name) {
 
 // ---- One command adds all INNOX emojis ----
 const EMOJIS = ['innox', 'side_eye', 'blur_cat',
-  'smug', 'what', 'peek', 'unamused', 'shocked', 'loading', 'judging', 'uno', 'puppy', 'sob', 'buffering',
+  'smug', 'what', 'peek', 'unamused', 'shocked', 'loading', 'judging', 'uno', 'puppy', 'sob', 'buffering', 'middle_finger',
   ...['laugh', 'cry', 'grumpy', 'angry', 'think', 'sleep', 'wink', 'surprised', 'love', 'pout', 'happy', 'excited'].map((m) => 'kuro_' + m),
   ...['laugh', 'angry', 'cry', 'grumpy', 'think', 'sleep', 'kiss', 'wink', 'surprised', 'smirk', 'cool', 'shy', 'grin', 'sad', 'mad', 'sigh'].map((m) => 'shiro_' + m)];
 const EMOJI_URL = 'https://raw.githubusercontent.com/INNOX-Dev9/innox-ai-workshop/main/discord-bot/emojis/';
