@@ -21,6 +21,7 @@ const LAYOUT = [
   ['📌 START HERE', 'all', 'staff', ['verify', 'welcome', 'rules', 'announcements', 'updates'], []],
   ['🎬 SKILLS', 'member', 'staff', ['skill-showcase', 'minecraft-style', 'roblox-style-soon', '2-5d-animation-soon'], []],
   ['💬 COMMUNITY', 'member', 'member', ['general', 'introductions', 'your-creations', 'ideas', 'memes', 'bot-commands'], []],
+  ['✨ PERKS', 'member', 'staff', ['giveaways', 'get-roles'], []],
   ['▶️ YOUTUBE', 'member', 'member', ['youtube-videos', 'self-promo'], []],
   ['🛠 SUPPORT', 'member', 'member', ['help', 'bug-reports', 'create-ticket'], []],
   ['💎 VIP', ['VIP Member', 'Premium Buyer'], ['VIP Member', 'Premium Buyer'], ['vip-chat', 'vip-downloads'], []],
@@ -166,9 +167,113 @@ async function clear(env, i) {
   return `🧹 Deleted ${ids.length} message(s).`;
 }
 
+const opt = (i, n) => i.data.options?.find((o) => o.name === n)?.value;
+async function channelNamed(env, name) {
+  return (await api(env, 'GET', `/guilds/${env.GUILD_ID}/channels`)).find((c) => c.type === 0 && c.name === name);
+}
+
+// ---- Emoji roles, with an optional limit ----
+const PROTECTED = [...STAFF, 'VIP Member', 'Premium Buyer', 'Verified', 'Unverified', 'Member'];
+
+async function emojiRole(env, i) {
+  if (!can(i, 268435456n)) return 'Only staff who can manage roles can use this.';
+  const name = String(opt(i, 'role')).trim(), emoji = String(opt(i, 'emoji')).trim(), limit = opt(i, 'limit') || 0;
+  const roles = await api(env, 'GET', `/guilds/${env.GUILD_ID}/roles`);
+  let role = roles.find((r) => r.name.toLowerCase() === name.toLowerCase());
+  if (PROTECTED.some((n) => n.toLowerCase() === name.toLowerCase()) || (role && role.permissions !== '0')) {
+    return 'That role is protected. Pick another name.';
+  }
+  const c = await channelNamed(env, 'get-roles');
+  if (!c) return 'No #get-roles channel. Run /setup first.';
+  role ||= await api(env, 'POST', `/guilds/${env.GUILD_ID}/roles`, { name, permissions: '0' });
+  const custom = emoji.match(/^<(a?):(\w+):(\d+)>$/);
+  await api(env, 'POST', `/channels/${c.id}/messages`, {
+    content: `${emoji} Press the button to get the **${role.name}** role!` +
+      (limit ? `\n🔥 Only the first **${limit}** people can get it.` : '\nPress again to remove it.'),
+    components: [{ type: 1, components: [{ type: 2, style: 1, label: `Get ${role.name}`.slice(0, 80),
+      emoji: custom ? { animated: !!custom[1], name: custom[2], id: custom[3] } : { name: emoji },
+      custom_id: `claim:${role.id}:${limit}` }] }],
+  });
+  return `Posted in <#${c.id}> ✅`;
+}
+
+async function claimRole(env, i) {
+  const [, roleId, max] = i.data.custom_id.split(':');
+  const limit = Number(max), uid = i.member.user.id;
+  if (!i.member.roles.length) return 'Please verify first.';
+  const path = `/guilds/${env.GUILD_ID}/members/${uid}/roles/${roleId}`;
+  const has = i.member.roles.includes(roleId);
+  if (!limit) {
+    await api(env, has ? 'DELETE' : 'PUT', path);
+    return has ? 'Role removed.' : 'You got the role ✅';
+  }
+  if (has) return 'You already have it 😎';
+  // one counter per role handles clicks one at a time, so the limit cannot be passed
+  const box = env.CLAIMS.get(env.CLAIMS.idFromName(roleId));
+  const { ok, count } = await (await box.fetch(`https://claims/?user=${uid}&limit=${limit}`)).json();
+  if (!ok) return `Sorry, all ${limit} spots are taken 😢`;
+  await api(env, 'PUT', path);
+  return `You got it ✅ (${count}/${limit})`;
+}
+
+export class Claims {
+  constructor(state) { this.state = state; }
+  async fetch(req) {
+    const q = new URL(req.url).searchParams, user = q.get('user'), limit = Number(q.get('limit'));
+    return this.state.blockConcurrencyWhile(async () => {
+      const list = (await this.state.storage.get('list')) || [];
+      let ok = list.includes(user);
+      if (!ok && list.length < limit) { list.push(user); await this.state.storage.put('list', list); ok = true; }
+      return new Response(JSON.stringify({ ok, count: list.length }));
+    });
+  }
+}
+
+// ---- Giveaways: people react with 🎉, the timer picks winners ----
+async function giveaway(env, i) {
+  if (!can(i, MANAGE)) return 'Only staff can start a giveaway.';
+  const c = await channelNamed(env, 'giveaways');
+  if (!c) return 'No #giveaways channel. Run /setup first.';
+  const winners = opt(i, 'winners') || 1, end = Math.floor(Date.now() / 1000) + opt(i, 'minutes') * 60;
+  const m = await api(env, 'POST', `/channels/${c.id}/messages`, {
+    content: '🎁 **GIVEAWAY** 🎁', allowed_mentions: { parse: [] },
+    embeds: [{ title: String(opt(i, 'prize')).slice(0, 200), color: 0x2f7bff,
+      description: `React with 🎉 to enter!\nEnds <t:${end}:R>`, footer: { text: `winners:${winners} end:${end}` } }],
+  });
+  await api(env, 'PUT', `/channels/${c.id}/messages/${m.id}/reactions/${encodeURIComponent('🎉')}/@me`);
+  return `Giveaway started in <#${c.id}> 🎉`;
+}
+
+async function endGiveaways(env) {
+  const c = await channelNamed(env, 'giveaways');
+  if (!c) return;
+  for (const m of await api(env, 'GET', `/channels/${c.id}/messages?limit=50`)) {
+    const f = m.author?.id === env.APP_ID && m.embeds?.[0]?.footer?.text?.match(/^winners:(\d+) end:(\d+)$/);
+    if (!f || !m.content.includes('GIVEAWAY') || m.content.includes('ENDED') || Number(f[2]) > Date.now() / 1000) continue;
+    const users = [];
+    for (let after = '0', page = 0; page < 10; page++) {
+      const part = await api(env, 'GET', `/channels/${c.id}/messages/${m.id}/reactions/${encodeURIComponent('🎉')}?limit=100&after=${after}`);
+      users.push(...part.filter((u) => !u.bot).map((u) => u.id));
+      if (part.length < 100) break;
+      after = part.at(-1).id;
+    }
+    const won = [];
+    while (users.length && won.length < Number(f[1])) {
+      won.push(users.splice(crypto.getRandomValues(new Uint32Array(1))[0] % users.length, 1)[0]);
+    }
+    // mark as ended first, so it can never be drawn twice
+    await api(env, 'PATCH', `/channels/${c.id}/messages/${m.id}`, { content: '🏁 **GIVEAWAY ENDED**' });
+    await api(env, 'POST', `/channels/${c.id}/messages`, {
+      content: won.length ? `🎊 Congratulations ${won.map((u) => `<@${u}>`).join(', ')}! You won **${m.embeds[0].title}** 🏆`
+        : `Nobody entered the giveaway for **${m.embeds[0].title}** 😢`,
+      allowed_mentions: { users: won },
+    });
+  }
+}
+
 const REPLIES = {
   youtube: '▶️ https://www.youtube.com/@innoxedits',
-  commands: '**Everyone:** /website /youtube /skills /help /commands\n**Staff:** /announce /ann /clear\n**Admin:** /setup',
+  commands: '**Everyone:** /website /youtube /skills /help /commands\n**Staff:** /announce /ann /clear /giveaway /emojirole\n**Admin:** /setup',
   website: `🌐 ${SITE}`,
   skills: '**Minecraft-style town:** demos ready\n**Roblox-style town:** coming soon\n**2.5D animation:** coming soon\n' + SITE + '/skills',
   help: 'Open a ticket in #create-ticket, or email innoxedits@gmail.com',
@@ -182,6 +287,16 @@ const COMMANDS = [
   { name: 'commands', description: 'List all commands' },
   { name: 'announce', description: 'Post an announcement with @everyone', default_member_permissions: '8192' },
   { name: 'ann', description: 'Short for /announce', default_member_permissions: '8192' },
+  { name: 'giveaway', description: 'Start a giveaway', default_member_permissions: '8192', options: [
+    { type: 3, name: 'prize', description: 'What can people win?', required: true },
+    { type: 4, name: 'minutes', description: 'How long (10080 = 7 days)', required: true, min_value: 1, max_value: 43200 },
+    { type: 4, name: 'winners', description: 'Number of winners', min_value: 1, max_value: 20 },
+  ] },
+  { name: 'emojirole', description: 'Post an emoji button that gives a role', default_member_permissions: '268435456', options: [
+    { type: 3, name: 'emoji', description: 'For example 😄', required: true },
+    { type: 3, name: 'role', description: 'Role name, for example OG', required: true },
+    { type: 4, name: 'limit', description: 'Only this many people (leave empty for no limit)', min_value: 1, max_value: 1000 },
+  ] },
   { name: 'clear', description: 'Delete recent messages', default_member_permissions: '8192',
     options: [{ type: 4, name: 'amount', description: '1 to 100', required: true, min_value: 1, max_value: 100 }] },
 ];
@@ -219,6 +334,7 @@ export default {
     if (name === 'announce' || name === 'ann') return can(i, MANAGE) ? json(ANNOUNCE_FORM) : reply('Only staff can announce.');
 
     const jobs = {
+      giveaway: () => giveaway(env, i), emojirole: () => emojiRole(env, i),
       setup: async () => {
         if (!(BigInt(i.member.permissions) & 8n)) return 'Only an admin can run this.';
         return (await setup(env)) ? 'Setup finished ✅' : 'Part done. Run /setup again.';
@@ -226,6 +342,7 @@ export default {
       announce_form: () => announce(env, i), clear: () => clear(env, i),
       verify: () => verify(env, i), ticket: () => openTicket(env, i), close: () => closeTicket(env, i),
     };
+    if (name.startsWith('claim:')) jobs[name] = () => claimRole(env, i);
     if (!jobs[name]) return json({ type: 4, data: { content: 'Unknown command.', flags: 64 } });
     ctx.waitUntil((async () => {
       let msg;
@@ -242,9 +359,17 @@ export default {
     return json({ type: 5, data: { flags: 64 } });
   },
 
-  // Auto-role: every minute, give "Unverified" to anyone who has no role yet
+  // every minute: auto-role and finished giveaways
   async scheduled(event, env) {
     if (!env.DISCORD_TOKEN || !env.GUILD_ID) return;
+    for (const job of [autoRole, endGiveaways]) {
+      try { await job(env); } catch (e) { console.log(e.message); }
+    }
+  },
+};
+
+// give "Unverified" to anyone who has no role yet
+async function autoRole(env) {
     const g = `/guilds/${env.GUILD_ID}`;
     const un = (await api(env, 'GET', g + '/roles')).find((r) => r.name === 'Unverified');
     if (!un) return;
@@ -252,5 +377,4 @@ export default {
     for (const m of members.filter((m) => !m.user.bot && m.roles.length === 0).slice(0, 40)) {
       await api(env, 'PUT', `${g}/members/${m.user.id}/roles/${un.id}`);
     }
-  },
-};
+}

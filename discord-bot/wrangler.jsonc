@@ -3,5 +3,7 @@
   "main": "worker.js",
   "compatibility_date": "2026-12-25",
   "keep_vars": true,
-  "triggers": { "crons": ["* * * * *"] }
+  "triggers": { "crons": ["* * * * *"] },
+  "durable_objects": { "bindings": [{ "name": "CLAIMS", "class_name": "Claims" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Claims"] }]
 }
