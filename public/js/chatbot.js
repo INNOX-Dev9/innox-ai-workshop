@@ -1,4 +1,4 @@
-/* ===== INNOX FAQ bot =====
+/* ===== Innox FAQ bot =====
    Free, no API key, no external calls: matches visitor questions against
    keywords tied to real content already on this site, and falls back to
    the contact form for anything it can't answer. Nothing here is AI in
@@ -41,7 +41,7 @@
     },
     {
       kw: ['who', 'about', 'innox', 'studio', 'company'],
-      a: 'INNOX is an independent technology studio doing AI automation and website development for small businesses and founders. More on the About page.'
+      a: 'Innox is an independent technology studio doing AI automation and website development for small businesses and founders. More on the About page.'
     },
     {
       kw: ['hi', 'hello', 'hey'],
@@ -76,7 +76,7 @@
   panel.className = 'chatbot-panel';
   panel.innerHTML =
     '<div class="chatbot-head">' +
-      '<div><strong>INNOX Assistant</strong><span>Instant answers — not a live human</span></div>' +
+      '<div><strong>Innox Assistant</strong><span>Instant answers — not a live human</span></div>' +
       '<button type="button" class="chatbot-close" aria-label="Close chat">&times;</button>' +
     '</div>' +
     '<div class="chatbot-body" id="chatbot-body"></div>' +
@@ -104,7 +104,7 @@
     panel.classList.add('open');
     toggle.classList.add('hide');
     if (!greeted) {
-      addMsg("Hi! I'm a simple FAQ assistant for INNOX — ask me about pricing, AI automation, web development, timelines or how to get in touch.", 'bot');
+      addMsg("Hi! I'm a simple FAQ assistant for Innox — ask me about pricing, AI automation, web development, timelines or how to get in touch.", 'bot');
       greeted = true;
     }
     input.focus();

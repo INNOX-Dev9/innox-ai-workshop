@@ -1,4 +1,4 @@
-/* INNOX site behaviour: nav menu, scroll reveal, footer year, enquiry form */
+/* Innox site behaviour: nav menu, scroll reveal, footer year, enquiry form */
 (function () {
   'use strict';
 

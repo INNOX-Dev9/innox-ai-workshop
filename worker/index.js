@@ -1,4 +1,4 @@
-/* INNOX site Worker — serves the static site, plus one real automation:
+/* Innox site Worker — serves the static site, plus one real automation:
    POST /api/notify forwards a contact-form enquiry straight into a Discord
    channel via a webhook. The webhook URL is a Cloudflare secret
    (DISCORD_WEBHOOK_URL) — never put it in this file or in client JS. */

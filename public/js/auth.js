@@ -23,7 +23,7 @@
     '<div class="auth-modal" role="dialog" aria-modal="true" aria-labelledby="auth-title">' +
       '<button type="button" class="auth-close" aria-label="Close">&times;</button>' +
       '<p class="eyebrow">Client sign-in</p>' +
-      '<h3 id="auth-title">Sign in to INNOX</h3>' +
+      '<h3 id="auth-title">Sign in to Innox</h3>' +
       '<p class="auth-status" role="status">Choose a way to continue.</p>' +
       '<div class="auth-options">' +
         '<button type="button" class="login-btn google full">Continue with Google</button>' +
