@@ -46,6 +46,15 @@
     const submit = document.getElementById('enquiry-submit');
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
+
+      // Live automation demo: every submission also fires straight into
+      // Discord via the site's own Worker, independent of Formspree.
+      fetch('/api/notify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(Object.fromEntries(new FormData(form))),
+      }).catch(() => {});
+
       if (form.action.includes('YOUR_FORM_ID')) {
         result.textContent = 'This form is not connected yet. Please email innoxedits@gmail.com instead.';
         result.className = 'form-result err';

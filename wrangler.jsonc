@@ -1,6 +1,8 @@
 {
-  // Cloudflare: serve the website in the "public" folder
+  // Cloudflare: serve the website in "public", plus the Worker that adds
+  // the live contact-form -> Discord automation at /api/notify
   "name": "innox-ai-workshop",
   "compatibility_date": "2026-12-25",
-  "assets": { "directory": "./public" }
+  "main": "worker/index.js",
+  "assets": { "directory": "./public", "binding": "ASSETS" }
 }
